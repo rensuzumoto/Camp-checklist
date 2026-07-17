@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>買い出しリスト</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+:root{
+  --paper:#F4F2EB; --card:#FBFAF6; --ink:#23221D; --soft:#6C6B62;
+  --line:#E5E2D7; --accent:#4C7A5B; --accent-ink:#2F5B41;
+  --radius:14px;
+}
+*{ box-sizing:border-box; }
+html,body{ margin:0; }
+body{
+  color:var(--ink);
+  background:
+    linear-gradient(180deg, rgba(0,0,0,0) 0 27px, rgba(76,122,91,.05) 27px 28px) 0 0 / 100% 28px,
+    var(--paper);
+  font-family:'Noto Sans JP', system-ui, sans-serif;
+  min-height:100vh; padding:22px 16px 64px;
+}
+.bl-wrap{ max-width:640px; margin:0 auto; }
+
+.bl-title{
+  font-family:'Space Grotesk','Noto Sans JP',sans-serif;
+  font-weight:700; font-size:30px; letter-spacing:-.01em; margin:0; line-height:1.1;
+  display:flex; align-items:baseline; gap:10px;
+}
+.bl-title .ja{ font-family:'Noto Sans JP',sans-serif; font-size:20px; font-weight:700; color:var(--soft); }
+.bl-sub{ margin:8px 0 0; color:var(--soft); font-size:13px; line-height:1.6; }
+
+.bl-banner{ margin-top:14px; border-radius:11px; padding:11px 13px; font-size:13px; line-height:1.6;
+  border:1px solid #E6C9B0; background:#FBF1E7; color:#7A4B25; }
+.bl-banner.err{ border-color:#E3B6BC; background:#FBECEE; color:#8B3A46; }
+
+.bl-total{ margin-top:18px; background:var(--card); border:1px solid var(--line);
+  border-radius:var(--radius); padding:16px 18px; }
+.bl-total-row{ display:flex; justify-content:space-between; align-items:flex-end; }
+.bl-total-lab{ font-size:12px; letter-spacing:.14em; color:var(--soft); text-transform:uppercase; }
+.bl-total-num{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:26px; line-height:1; }
+.bl-total-num small{ font-size:15px; color:var(--soft); font-weight:600; }
+.bl-bar{ height:8px; border-radius:99px; background:#EAE7DC; margin-top:12px; overflow:hidden; }
+.bl-bar > i{ display:block; height:100%; background:var(--accent); border-radius:99px; transition:width .35s ease; }
+
+.bl-chips{ display:flex; gap:8px; overflow-x:auto; padding:16px 2px 4px; margin:0 -2px; scrollbar-width:none; }
+.bl-chips::-webkit-scrollbar{ display:none; }
+.bl-chip{ flex:0 0 auto; border:1px solid var(--line); background:var(--card); border-radius:99px;
+  padding:7px 13px; font-size:13px; font-weight:500; color:var(--ink); cursor:pointer;
+  display:flex; align-items:center; gap:7px; white-space:nowrap; transition:.15s; font-family:inherit; }
+.bl-chip:hover{ border-color:#cdc9ba; }
+.bl-chip[data-on="1"]{ background:var(--ink); color:#F4F2EB; border-color:var(--ink); }
+.bl-chip .dot{ width:8px; height:8px; border-radius:99px; }
+.bl-chip .ct{ font-size:11px; color:var(--soft); }
+.bl-chip[data-on="1"] .ct{ color:#c8c6ba; }
+
+.bl-add{ display:flex; gap:8px; margin-top:14px; }
+.bl-add input{ font:inherit; font-size:15px; padding:12px 13px; border:1px solid var(--line);
+  border-radius:11px; background:var(--card); color:var(--ink); width:100%; }
+.bl-add input:focus{ outline:2px solid var(--accent); outline-offset:1px; border-color:transparent; }
+.bl-add .text{ flex:1 1 auto; }
+.bl-add .tag{ flex:0 0 34%; min-width:96px; }
+.bl-btn{ font:inherit; font-weight:600; border:none; border-radius:11px; cursor:pointer;
+  background:var(--accent); color:#fff; padding:0 16px; font-size:15px; white-space:nowrap; }
+.bl-btn:hover{ background:var(--accent-ink); }
+.bl-btn:disabled{ opacity:.45; cursor:default; }
+
+.bl-sec{ margin-top:26px; }
+.bl-sec-head{ display:flex; align-items:center; gap:10px; margin-bottom:2px; }
+.bl-sec-tag{ font-weight:700; font-size:15px; display:flex; align-items:center; gap:8px; }
+.bl-sec-tag .dot{ width:10px; height:10px; border-radius:99px; }
+.bl-sec-ct{ font-size:12px; color:var(--soft); font-family:'Space Grotesk',sans-serif; }
+.bl-perf{ flex:1; border-bottom:1.5px dashed var(--line); margin:0 2px; }
+
+.bl-list{ list-style:none; margin:8px 0 0; padding:0; }
+.bl-item{ display:flex; align-items:center; gap:12px; padding:11px 6px; min-height:46px; border-bottom:1px solid var(--line); }
+.bl-check{ flex:0 0 auto; width:24px; height:24px; border-radius:7px; border:2px solid #cfccbf;
+  background:var(--card); cursor:pointer; display:grid; place-items:center; padding:0; transition:.15s; }
+.bl-check:hover{ border-color:var(--accent); }
+.bl-check[data-on="1"]{ background:var(--accent); border-color:var(--accent); }
+.bl-check svg{ opacity:0; transform:scale(.6); transition:.15s; }
+.bl-check[data-on="1"] svg{ opacity:1; transform:scale(1); }
+.bl-item .body{ flex:1 1 auto; min-width:0; }
+.bl-item .txt{ font-size:15.5px; line-height:1.35; word-break:break-word; transition:.15s; }
+.bl-item[data-done="1"] .txt{ color:var(--soft); text-decoration:line-through; text-decoration-color:#b9b7ab; }
+.bl-acts{ flex:0 0 auto; display:flex; gap:2px; opacity:.55; }
+.bl-item:hover .bl-acts{ opacity:1; }
+.bl-icon{ border:none; background:transparent; cursor:pointer; color:var(--soft); padding:6px;
+  border-radius:8px; line-height:0; }
+.bl-icon:hover{ background:#EBE8DD; color:var(--ink); }
+.bl-icon.danger:hover{ color:#A24C58; }
+
+.bl-edit{ flex:1 1 auto; display:flex; gap:8px; }
+.bl-edit input{ font:inherit; font-size:15px; padding:9px 11px; border:1px solid var(--line);
+  border-radius:9px; background:#fff; width:100%; }
+.bl-edit input:focus{ outline:2px solid var(--accent); outline-offset:1px; }
+.bl-edit .text{ flex:1; }
+.bl-edit .tag{ flex:0 0 30%; min-width:82px; }
+
+.bl-confirm{ display:flex; align-items:center; gap:8px; font-size:13px; color:var(--soft); }
+.bl-confirm b{ color:var(--ink); font-weight:600; }
+.bl-link{ background:none; border:none; cursor:pointer; font:inherit; font-size:13px; font-weight:600;
+  padding:4px 6px; border-radius:6px; }
+.bl-link.yes{ color:#A24C58; }
+.bl-link.no{ color:var(--soft); }
+.bl-link:hover{ background:#EBE8DD; }
+
+.bl-tools{ margin-top:30px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.bl-ghost{ font:inherit; font-size:13px; font-weight:600; border:1px solid var(--line);
+  background:var(--card); color:var(--ink); border-radius:10px; padding:9px 13px; cursor:pointer; }
+.bl-ghost:hover{ border-color:#cdc9ba; }
+.bl-ghost.danger{ color:#A24C58; }
+
+.bl-import{ margin-top:12px; background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px; }
+.bl-import h3{ margin:0 0 6px; font-size:15px; }
+.bl-import p{ margin:0 0 10px; font-size:12.5px; color:var(--soft); line-height:1.6; }
+.bl-import code{ background:#EEEBE0; padding:1px 5px; border-radius:5px; font-size:12px; }
+.bl-import textarea{ width:100%; min-height:150px; font:inherit; font-size:14px; line-height:1.6;
+  resize:vertical; border:1px solid var(--line); border-radius:10px; padding:11px 12px; background:#fff; color:var(--ink); }
+.bl-import textarea:focus{ outline:2px solid var(--accent); outline-offset:1px; }
+.bl-import-row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+.bl-import-row input{ font:inherit; font-size:14px; padding:9px 11px; border:1px solid var(--line);
+  border-radius:9px; background:#fff; width:170px; }
+.bl-preview{ font-size:12.5px; color:var(--soft); margin-top:8px; line-height:1.6; }
+
+.bl-empty{ text-align:center; color:var(--soft); padding:46px 16px; }
+.bl-empty .big{ font-size:34px; margin-bottom:6px; }
+.bl-empty p{ margin:6px 0 0; font-size:14px; line-height:1.7; }
+
+.bl-status{ margin-top:16px; font-size:12.5px; color:var(--soft); display:flex; gap:8px; align-items:center; }
+.bl-dot-sync{ width:7px; height:7px; border-radius:99px; background:#C7C4B8; transition:.2s; }
+.bl-dot-sync[data-on="1"]{ background:var(--accent); }
+
+.bl-setup{ max-width:640px; margin:24px auto; background:var(--card); border:1px solid var(--line);
+  border-radius:var(--radius); padding:22px; }
+.bl-setup h2{ margin:0 0 8px; font-size:19px; }
+.bl-setup ol{ margin:10px 0; padding-left:20px; line-height:1.9; font-size:14px; }
+.bl-setup code{ background:#EEEBE0; padding:2px 6px; border-radius:5px; font-size:13px; word-break:break-all; }
+.bl-setup pre{ background:#2C2B25; color:#F4F2EB; padding:12px 14px; border-radius:10px; overflow:auto;
+  font-size:12.5px; line-height:1.6; }
+
+@media (max-width:520px){
+  .bl-add{ flex-wrap:wrap; }
+  .bl-add .tag{ flex:1 1 42%; }
+  .bl-add .bl-btn{ flex:1 1 100%; padding:12px; }
+  .bl-import-row input{ width:100%; }
+}
+@media (prefers-reduced-motion:reduce){ *{ transition:none !important; animation:none !important; } }
+</style>
+</head>
+<body>
+
+<!-- ============================================================= -->
+<!--  設定：Firebase の値をここに貼るだけで動きます                -->
+<!--  （設定が空のうちは、画面に手順が表示されます）              -->
+<!-- ============================================================= -->
+<script>
+  window.BUYLIST_CONFIG = {
+    // Firebase コンソール → プロジェクトの設定 → 「マイアプリ(ウェブ)」で表示される値
+    firebase: {
+      apiKey:      "AIzaSyBHcAn39LW6vERr4dIo0eUMu3m0cGI79Zs",
+      authDomain:  "camp-checklist-d9c9c.firebaseapp.com",
+      databaseURL: "https://camp-checklist-d9c9c-default-rtdb.firebaseio.com",   // ← Realtime Database のURL（これが最重要・必須）
+      projectId:   "camp-checklist-d9c9c",
+      appId:       "1:939379599743:web:79cf5646a0e2da72ce924a"
+    },
+    // 同じデータベースで複数のリストを分けたいときは、この文字列を変える
+    listId: "our-shopping-list"
+  };
+</script>
+
+<div class="bl-wrap" id="app" hidden>
+  <h1 class="bl-title">Buy List<span class="ja">買い出しリスト</span></h1>
+  <p class="bl-sub">リンクを知っている人は誰でも、ログイン無しでチェックの付け外し・項目の追加ができます。変更は全員にリアルタイムで反映されます。</p>
+
+  <div class="bl-banner" id="banner" hidden></div>
+
+  <div class="bl-total">
+    <div class="bl-total-row">
+      <span class="bl-total-lab">買えたもの</span>
+      <span class="bl-total-num"><span id="doneNum">0</span><small> / <span id="totalNum">0</span></small></span>
+    </div>
+    <div class="bl-bar"><i id="bar" style="width:0%"></i></div>
+  </div>
+
+  <div class="bl-chips" id="chips"></div>
+
+  <div class="bl-add">
+    <input class="text" id="newText" placeholder="買うものを追加…" autocomplete="off">
+    <input class="tag" id="newTag" list="bl-taglist" placeholder="タグ" autocomplete="off">
+    <button class="bl-btn" id="addBtn" disabled>追加</button>
+  </div>
+  <datalist id="bl-taglist"></datalist>
+
+  <div id="list"></div>
+
+  <div class="bl-tools">
+    <button class="bl-ghost" id="importToggle">Notionから取り込む</button>
+    <button class="bl-ghost" id="uncheckAll" hidden>すべてのチェックを外す</button>
+    <span id="clearWrap"></span>
+  </div>
+
+  <div class="bl-import" id="importPanel" hidden>
+    <h3>Notion / メモから取り込む</h3>
+    <p>
+      チェックリストをそのまま貼り付けてください。<br>
+      ・<code>- [ ]</code> / <code>- [x]</code> や <code>☐ ☑</code> はチェック状態として解釈します。<br>
+      ・見出し（<code>## 現地調達</code> など）はその下の項目のタグになります。<br>
+      ・行末の <code>#タグ</code> や <code>[タグ]</code> でも個別にタグ指定できます。
+    </p>
+    <textarea id="importText" placeholder="## 現地調達(飲料)&#10;- [ ] 牛乳&#10;- [x] たまご&#10;&#10;## 日用品&#10;- [ ] ティッシュ"></textarea>
+    <div class="bl-import-row">
+      <input id="importDefTag" placeholder="タグ未指定の行のタグ" autocomplete="off">
+      <button class="bl-btn" id="importMerge" disabled>追加する</button>
+      <button class="bl-ghost danger" id="importReplace" disabled>全部置き換える</button>
+      <button class="bl-ghost" id="seedBtn">前回の52件を貼る</button>
+    </div>
+    <div class="bl-preview" id="importPreview"></div>
+  </div>
+
+  <div class="bl-status">
+    <span class="bl-dot-sync" id="syncDot"></span>
+    <span id="statusText">接続中…</span>
+  </div>
+</div>
+
+<div class="bl-setup" id="setup" hidden>
+  <h2>あと1ステップで動きます</h2>
+  <p style="color:var(--soft);font-size:14px;line-height:1.7;margin:0">
+    このアプリは無料の Firebase Realtime Database に共有データを保存します。次の手順で、このHTML上部の設定欄に値を貼り付けてください。</p>
+  <ol>
+    <li><a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase コンソール</a>で新規プロジェクトを作成（無料のSparkプランでOK）。</li>
+    <li>左メニュー「構築 → Realtime Database」→「データベースを作成」。ロケーションは任意、開始モードは<b>「テストモード」</b>を選ぶと最初から読み書き可。</li>
+    <li>「ルール」タブで、リンクを知る全員が編集できるよう次のように設定して公開：
+      <pre>{
+  "rules": {
+    "lists": { ".read": true, ".write": true }
+  }
+}</pre>
+    </li>
+    <li>プロジェクトの設定（歯車）→「マイアプリ」でウェブアプリ（&lt;/&gt;）を追加すると <code>firebaseConfig</code> が表示されます。その <code>apiKey / authDomain / databaseURL / projectId / appId</code> を、このHTMLファイル上部の <code>window.BUYLIST_CONFIG.firebase</code> に貼り付け。</li>
+    <li>保存して、このHTMLを GitHub Pages / Netlify / Cloudflare Pages などに置けば完成。そのURLを共有すれば、開いた全員がログイン無しで同じリストを編集できます。</li>
+  </ol>
+  <p style="color:var(--soft);font-size:12.5px;line-height:1.7;margin:12px 0 0">
+    注意：上のルールはリンク（＝databaseURL）を知る人なら誰でも読み書きできる公開設定です。買い出しメモ用途なら問題ありませんが、機微な情報は入れないでください。</p>
+</div>
+
+<script type="module">
+const CFG = window.BUYLIST_CONFIG || {};
+const app = document.getElementById("app");
+const setup = document.getElementById("setup");
+const banner = document.getElementById("banner");
+
+/* ---- 設定チェック ---- */
+const fb = CFG.firebase || {};
+const configured = fb.databaseURL && !/ここに|PASTE/i.test(fb.databaseURL);
+if (!configured) {
+  setup.hidden = false;
+  throw new Error("not-configured"); // 手順画面を出して停止
+}
+
+/* ---- Firebase 読み込み（失敗時はメッセージ表示） ---- */
+const FB_VERSION = "12.16.0";
+let appMod, dbMod;
+try {
+  appMod = await import(`https://www.gstatic.com/firebasejs/${FB_VERSION}/firebase-app.js`);
+  dbMod  = await import(`https://www.gstatic.com/firebasejs/${FB_VERSION}/firebase-database.js`);
+} catch (e) {
+  app.hidden = false;
+  showBanner("Firebase の読み込みに失敗しました。ネット接続を確認するか、HTML内の FB_VERSION を最新版に変えてください。", true);
+  throw e;
+}
+const { initializeApp } = appMod;
+const { getDatabase, ref, onValue, update, set, remove } = dbMod;
+
+let db;
+try {
+  const fapp = initializeApp(fb);
+  db = getDatabase(fapp);
+} catch (e) {
+  app.hidden = false;
+  showBanner("Firebase の初期化に失敗しました。設定値（特に databaseURL）を確認してください。", true);
+  throw e;
+}
+
+app.hidden = false;
+const LIST_ID = CFG.listId || "default";
+const itemsPath = `lists/${LIST_ID}/items`;
+
+/* ================= ユーティリティ ================= */
+const TAG_PALETTE = ["#4C7A5B","#B4682E","#3E6E8E","#8A5FA6","#B0893A","#A24C58","#4A8C86","#6B7A3F"];
+function tagColor(tag){
+  if(!tag) return "#8A897E";
+  let h=0; for(let i=0;i<tag.length;i++) h=(h*31+tag.charCodeAt(i))>>>0;
+  return TAG_PALETTE[h % TAG_PALETTE.length];
+}
+function makeId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function parseImport(text, defaultTag){
+  const lines = text.split(/\r?\n/);
+  let currentTag = (defaultTag||"").trim();
+  const out = [];
+  for (const raw of lines){
+    let line = raw.trim();
+    if(!line) continue;
+    const heading = line.match(/^#{1,6}\s+(.*)$/);
+    if(heading){ currentTag = heading[1].trim(); continue; }
+    let checked = false;
+    const md = line.match(/^[-*+]?\s*\[([ xX✓])\]\s*(.*)$/);
+    if(md){ checked = /[xX✓]/.test(md[1]); line = md[2].trim(); }
+    else{
+      const glyph = line.match(/^([☐☑✅✔✓✗])\s*(.*)$/);
+      if(glyph){ checked = /[☑✅✔✓]/.test(glyph[1]); line = glyph[2].trim(); }
+      else{ line = line.replace(/^[-*+•·]\s*/, "").trim(); }
+    }
+    if(!line) continue;
+    let tag = currentTag;
+    const ih = line.match(/\s+#(\S+)$/);
+    const ib = line.match(/\s*\[([^\]]+)\]\s*$/);
+    if(ih){ tag = ih[1]; line = line.slice(0, ih.index).trim(); }
+    else if(ib){ tag = ib[1].trim(); line = line.slice(0, ib.index).trim(); }
+    if(!line) continue;
+    out.push({ text: line, tag: (tag||"その他").trim()||"その他", checked });
+  }
+  return out;
+}
+
+const CHECK_SVG = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7.5L5.5 10.5L11.5 3.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PENCIL = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+const TRASH = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* ================= 状態 ================= */
+let store = {};             // { id: {text, tag, checked, order} }
+let filter = "すべて";
+let editingId = null;
+let confirmClear = false;
+
+/* ================= 要素 ================= */
+const $ = (id)=>document.getElementById(id);
+const listEl=$("list"), chipsEl=$("chips"), taglistEl=$("bl-taglist");
+const doneNum=$("doneNum"), totalNum=$("totalNum"), bar=$("bar");
+const newText=$("newText"), newTag=$("newTag"), addBtn=$("addBtn");
+const uncheckBtn=$("uncheckAll"), clearWrap=$("clearWrap");
+const importPanel=$("importPanel"), importToggle=$("importToggle");
+const importText=$("importText"), importDefTag=$("importDefTag");
+const importMerge=$("importMerge"), importReplace=$("importReplace"), importPreview=$("importPreview"), seedBtn=$("seedBtn");
+const syncDot=$("syncDot"), statusText=$("statusText");
+
+function showBanner(msg, isErr){ banner.textContent=msg; banner.className="bl-banner"+(isErr?" err":""); banner.hidden=false; }
+function setStatus(msg){ statusText.textContent=msg; }
+
+/* ================= リアルタイム購読 ================= */
+onValue(ref(db, itemsPath), (snap)=>{
+  store = snap.val() || {};
+  if(editingId===null) render();  // 編集入力中は上書きしない
+  const t = new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});
+  setStatus(`同期済み ${t}`);
+}, (err)=>{
+  showBanner("データベースに接続できません。ルールが公開設定か、databaseURL が正しいか確認してください。", true);
+});
+onValue(ref(db, ".info/connected"), (snap)=>{
+  const on = snap.val()===true;
+  syncDot.setAttribute("data-on", on?"1":"0");
+  if(!on) setStatus("オフライン（再接続を待っています）");
+});
+
+/* ================= 描画 ================= */
+function itemsArray(){
+  return Object.entries(store).map(([id,v])=>({
+    id, text:v.text||"", tag:(v.tag||"その他"), checked:!!v.checked, order:v.order||0
+  })).sort((a,b)=> a.order-b.order);
+}
+function render(){
+  const arr = itemsArray();
+  const tags = [];
+  for(const it of arr) if(!tags.includes(it.tag)) tags.push(it.tag);
+  const total = arr.length;
+  const done = arr.filter(it=>it.checked).length;
+  const pct = total ? Math.round(done/total*100) : 0;
+
+  doneNum.textContent=done; totalNum.textContent=total; bar.style.width=pct+"%";
+  taglistEl.innerHTML = tags.map(t=>`<option value="${esc(t)}">`).join("");
+
+  // チップ
+  if(!tags.length){ chipsEl.innerHTML=""; }
+  else{
+    let c = `<button class="bl-chip" data-filter="すべて" data-on="${filter==="すべて"?1:0}">すべて<span class="ct">${done}/${total}</span></button>`;
+    for(const t of tags){
+      const g = arr.filter(it=>it.tag===t);
+      const gd = g.filter(it=>it.checked).length;
+      c += `<button class="bl-chip" data-filter="${esc(t)}" data-on="${filter===t?1:0}"><span class="dot" style="background:${tagColor(t)}"></span>${esc(t)}<span class="ct">${gd}/${g.length}</span></button>`;
+    }
+    chipsEl.innerHTML = c;
+  }
+
+  // 本体
+  if(total===0){
+    listEl.innerHTML = `<div class="bl-empty"><div class="big">🧺</div><p>まだ何もありません。<br>上の欄から追加するか、下の「Notionから取り込む」に<br>チェックリストを貼り付けてください。</p></div>`;
+  } else {
+    const visibleTags = filter==="すべて" ? tags : tags.filter(t=>t===filter);
+    let html = "";
+    for(const tag of visibleTags){
+      const group = arr.filter(it=>it.tag===tag);
+      if(!group.length) continue;
+      const sorted = group; // チェックしても並べ替えず、追加順のまま
+      const gd = group.filter(it=>it.checked).length;
+      html += `<section class="bl-sec"><div class="bl-sec-head"><span class="bl-sec-tag"><span class="dot" style="background:${tagColor(tag)}"></span>${esc(tag)}</span><span class="bl-perf"></span><span class="bl-sec-ct">${gd}/${group.length}</span></div><ul class="bl-list">`;
+      for(const it of sorted){
+        if(it.id===editingId){
+          html += `<li class="bl-item"><button class="bl-check" data-on="${it.checked?1:0}" data-act="toggle" data-id="${it.id}">${CHECK_SVG}</button><div class="bl-edit"><input class="text" id="editText" value="${esc(it.text)}"><input class="tag" id="editTag" list="bl-taglist" value="${esc(it.tag)}"><button class="bl-btn" data-act="saveEdit">保存</button></div></li>`;
+        } else {
+          html += `<li class="bl-item" data-done="${it.checked?1:0}"><button class="bl-check" data-on="${it.checked?1:0}" data-act="toggle" data-id="${it.id}" aria-label="${it.checked?"未購入に戻す":"買えた"}">${CHECK_SVG}</button><div class="body"><div class="txt">${esc(it.text)}</div></div><div class="bl-acts"><button class="bl-icon" data-act="edit" data-id="${it.id}" aria-label="編集">${PENCIL}</button><button class="bl-icon danger" data-act="del" data-id="${it.id}" aria-label="削除">${TRASH}</button></div></li>`;
+        }
+      }
+      html += `</ul></section>`;
+    }
+    listEl.innerHTML = html;
+    if(editingId){ const et=$("editText"); if(et){ et.focus(); et.setSelectionRange(et.value.length, et.value.length);} }
+  }
+
+  // ツール
+  uncheckBtn.hidden = done===0;
+  if(done===0){ confirmClear=false; clearWrap.innerHTML=""; }
+  else if(confirmClear){
+    clearWrap.innerHTML = `<span class="bl-confirm"><b>買えた${done}件を削除？</b><button class="bl-link yes" data-act="doClear">削除する</button><button class="bl-link no" data-act="cancelClear">やめる</button></span>`;
+  } else {
+    clearWrap.innerHTML = `<button class="bl-ghost danger" data-act="askClear">買えたものを消す</button>`;
+  }
+}
+
+/* ================= 書き込み ================= */
+function nextOrder(){
+  const arr = itemsArray();
+  return (arr.length ? arr[arr.length-1].order : 0) + 1000 + Math.floor(Math.random()*100);
+}
+async function toggleItem(id){
+  const cur = store[id]; if(!cur) return;
+  try{ await update(ref(db, `${itemsPath}/${id}`), { checked: !cur.checked }); }
+  catch(e){ showBanner("保存に失敗しました。接続を確認してください。", true); }
+}
+async function addItem(){
+  const text = newText.value.trim(); if(!text) return;
+  const tag = newTag.value.trim() || (filter!=="すべて"?filter:"その他");
+  const id = makeId();
+  try{
+    await set(ref(db, `${itemsPath}/${id}`), { text, tag, checked:false, order: nextOrder() });
+    newText.value=""; addBtn.disabled=true; newText.focus();
+  }catch(e){ showBanner("追加に失敗しました。接続を確認してください。", true); }
+}
+async function delItem(id){ try{ await remove(ref(db, `${itemsPath}/${id}`)); }catch(e){ showBanner("削除に失敗しました。", true);} }
+async function saveEdit(){
+  const t = $("editText"), g = $("editTag");
+  if(!t){ editingId=null; return; }
+  const text = t.value.trim(); const tag = g.value.trim()||"その他";
+  const id = editingId; editingId=null;
+  if(!text){ render(); return; }
+  try{ await update(ref(db, `${itemsPath}/${id}`), { text, tag }); }
+  catch(e){ showBanner("保存に失敗しました。", true); }
+}
+async function clearChecked(){
+  const upd = {}; for(const [id,v] of Object.entries(store)) if(v.checked) upd[id]=null;
+  confirmClear=false;
+  try{ await update(ref(db, itemsPath), upd); }catch(e){ showBanner("削除に失敗しました。", true);} 
+}
+async function uncheckAll(){
+  const upd = {}; for(const [id,v] of Object.entries(store)) if(v.checked) upd[`${id}/checked`]=false;
+  try{ await update(ref(db, itemsPath), upd); }catch(e){ showBanner("更新に失敗しました。", true);} 
+}
+async function doImport(mode){
+  const parsed = parseImport(importText.value, importDefTag.value);
+  if(!parsed.length){ setStatus("取り込める項目が見つかりませんでした。"); return; }
+  let base = mode==="replace" ? {} : { ...store };
+  const seen = new Set(Object.values(base).map(v=>v.text+"\u0000"+v.tag));
+  let ord = nextOrder();
+  for(const p of parsed){
+    const key = p.text+"\u0000"+p.tag;
+    if(seen.has(key)) continue;
+    seen.add(key);
+    base[makeId()] = { text:p.text, tag:p.tag, checked:p.checked, order: ord }; ord += 1;
+  }
+  try{
+    await set(ref(db, itemsPath), base);
+    importText.value=""; refreshImportButtons(); importPanel.hidden=true;
+    setStatus(`${parsed.length}件を${mode==="replace"?"置き換え":"追加"}しました。`);
+  }catch(e){ showBanner("取り込みに失敗しました。", true); }
+}
+
+/* ================= イベント ================= */
+newText.addEventListener("input", ()=>{ addBtn.disabled = !newText.value.trim(); });
+newText.addEventListener("keydown", e=>{ if(e.key==="Enter") addItem(); });
+newTag.addEventListener("keydown", e=>{ if(e.key==="Enter") addItem(); });
+addBtn.addEventListener("click", addItem);
+
+chipsEl.addEventListener("click", e=>{
+  const b = e.target.closest(".bl-chip"); if(!b) return;
+  filter = b.getAttribute("data-filter"); render();
+});
+
+listEl.addEventListener("click", e=>{
+  const b = e.target.closest("[data-act]"); if(!b) return;
+  const act = b.getAttribute("data-act"); const id = b.getAttribute("data-id");
+  if(act==="toggle") toggleItem(id);
+  else if(act==="del") delItem(id);
+  else if(act==="edit"){ editingId=id; render(); }
+  else if(act==="saveEdit") saveEdit();
+});
+listEl.addEventListener("keydown", e=>{
+  if(editingId && e.target.id==="editText"){
+    if(e.key==="Enter") saveEdit();
+    if(e.key==="Escape"){ editingId=null; render(); }
+  }
+});
+
+document.querySelector(".bl-tools").addEventListener("click", e=>{
+  const b = e.target.closest("[data-act]"); if(!b) return;
+  const act = b.getAttribute("data-act");
+  if(act==="askClear"){ confirmClear=true; render(); }
+  else if(act==="cancelClear"){ confirmClear=false; render(); }
+  else if(act==="doClear") clearChecked();
+});
+uncheckBtn.addEventListener("click", uncheckAll);
+
+importToggle.addEventListener("click", ()=>{
+  importPanel.hidden = !importPanel.hidden;
+  importToggle.textContent = importPanel.hidden ? "Notionから取り込む" : "取り込みを閉じる";
+});
+function refreshImportButtons(){
+  const n = parseImport(importText.value, importDefTag.value).length;
+  importMerge.disabled = !n; importReplace.disabled = !n;
+  importPreview.textContent = importText.value.trim()
+    ? (n ? `検出：${n}件（チェック済み ${parseImport(importText.value, importDefTag.value).filter(p=>p.checked).length}件）` : "取り込める項目が見つかりません。")
+    : "";
+}
+importText.addEventListener("input", refreshImportButtons);
+importDefTag.addEventListener("input", refreshImportButtons);
+importMerge.addEventListener("click", ()=>doImport("merge"));
+importReplace.addEventListener("click", ()=>doImport("replace"));
+
+const SEED_TEXT = `## 現地調達(飲料)
+- [ ] ジンジャーエール 1.5L*2本
+- [ ] サイダー 1.5L*2本
+- [ ] コーラ 1.5L*1ケース
+- [ ] 午後ティー 1.5L*4本
+- [ ] お茶 2L*2ケース
+- [ ] 水 500ml*2ケース
+
+## 現地調達(バイブス重視)
+- [ ] 何らかのサク
+- [ ] 肉(焼き肉用)
+- [ ] 焼き鳥
+- [ ] うなぎ
+
+## 現地調達
+- [ ] たまねぎポン酢
+- [ ] ウスターソース
+- [ ] 片栗粉
+- [ ] ミックス野菜（焼きそばの具）
+- [ ] プチトマト
+- [ ] ブロッコリー
+- [ ] 焼きそば
+- [ ] 生レモン
+- [ ] ポッカレモン
+- [ ] ごま油
+- [ ] キノコ類
+- [ ] わかめ
+- [ ] 長芋
+- [ ] カットトマト缶
+- [ ] みょうが、大葉
+- [ ] 生わさび
+- [ ] シュレッドチーズ
+- [ ] エバラ焼肉のタレ(甘と辛)
+- [ ] パン粉
+- [ ] 小麦粉
+- [ ] キムチ(カクテキ)
+- [ ] トマト
+- [ ] マヨネーズ
+- [ ] バター
+- [ ] 大根
+- [ ] 明太子
+- [ ] 卵
+- [ ] サラダ油
+- [ ] 長ネギ
+- [ ] アスパラ
+- [ ] みたらしだんご
+- [ ] 中華クラゲ
+- [ ] キムチ(ノーマル)
+- [ ] 米
+- [ ] ジャガイモ
+- [ ] たまねぎ
+- [ ] 丸鶏
+- [ ] 干物(アジなど)
+- [ ] ファミチキ
+- [ ] 干物(金目鯛)
+- [ ] かつお(サク)
+- [ ] 豆腐（木綿）（絹）`;
+seedBtn.addEventListener("click", ()=>{ importText.value = SEED_TEXT; refreshImportButtons(); importText.focus(); });
+
+render();
+</script>
+</body>
+</html>
